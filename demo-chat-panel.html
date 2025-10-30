@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatKit - Right Side Panel Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Main content area */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow-y: auto;
+            transition: margin-right 0.3s ease;
+        }
+
+        .main-content.panel-open {
+            margin-right: 0;
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .main-content h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .main-content p {
+            font-size: 1.25rem;
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            opacity: 0.95;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Chat panel - right side curtain */
+        .chat-panel {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 420px;
+            max-width: 100vw;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-panel.open {
+            transform: translateX(0);
+        }
+
+        /* Panel header */
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+
+        .panel-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+            padding: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: #e5e7eb;
+            color: #111827;
+        }
+
+        /* Panel content */
+        .panel-content {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Toggle button */
+        .toggle-chat-btn {
+            position: fixed;
+            right: 2rem;
+            bottom: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toggle-chat-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-chat-btn.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Overlay for mobile */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 999;
+        }
+
+        .overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ChatKit container */
+        #chatkit-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .chat-panel {
+                width: 100%;
+            }
+
+            .main-content h1 {
+                font-size: 2rem;
+            }
+
+            .main-content p {
+                font-size: 1rem;
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading state */
+        .loading-message {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #6b7280;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .loading-message .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main content area -->
+    <div class="app-container">
+        <main class="main-content">
+            <div class="content-wrapper">
+                <h1>Welcome to ChatKit Demo</h1>
+                <p>
+                    This is a demonstration of ChatKit integrated as a right-side panel.
+                    Click the chat button in the bottom-right corner to open the chat interface.
+                </p>
+                <p>
+                    The chat panel slides in from the right, creating a seamless experience
+                    where you can interact with the AI while keeping your main content visible.
+                </p>
+
+                <div class="features">
+                    <div class="feature-card">
+                        <h3>🎨 Beautiful UI</h3>
+                        <p>Clean and modern interface with smooth animations</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>📱 Responsive</h3>
+                        <p>Works perfectly on desktop, tablet, and mobile devices</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>⚡ Fast & Smooth</h3>
+                        <p>Optimized performance with GPU-accelerated transitions</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>🔧 Customizable</h3>
+                        <p>Easy to customize colors, sizes, and behavior</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Overlay for mobile -->
+        <div class="overlay" id="overlay"></div>
+
+        <!-- Chat panel (right side curtain) -->
+        <div class="chat-panel" id="chatPanel">
+            <div class="panel-header">
+                <div class="panel-title">💬 Chat Assistant</div>
+                <button class="close-btn" id="closeBtn" aria-label="Close chat">×</button>
+            </div>
+            <div class="panel-content">
+                <div id="chatkit-container">
+                    <div class="loading-message">
+                        <div class="spinner"></div>
+                        <p>To use this demo, you need to include the ChatKit library.</p>
+                        <p style="margin-top: 1rem; font-size: 0.875rem;">
+                            Add the following script to the head section:<br>
+                            <code style="background: #f3f4f6; padding: 0.5rem; display: inline-block; margin-top: 0.5rem; border-radius: 4px;">
+                                &lt;script src="https://cdn.openai.com/chatkit/chatkit.js"&gt;&lt;/script&gt;
+                            </code>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toggle button -->
+        <button class="toggle-chat-btn" id="toggleBtn" aria-label="Open chat">
+            💬
+        </button>
+    </div>
+
+    <script>
+        // Panel state management
+        const chatPanel = document.getElementById('chatPanel');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const overlay = document.getElementById('overlay');
+        const mainContent = document.querySelector('.main-content');
+
+        let isPanelOpen = false;
+
+        function openPanel() {
+            isPanelOpen = true;
+            chatPanel.classList.add('open');
+            toggleBtn.classList.add('hidden');
+            overlay.classList.add('visible');
+            mainContent.classList.add('panel-open');
+        }
+
+        function closePanel() {
+            isPanelOpen = false;
+            chatPanel.classList.remove('open');
+            toggleBtn.classList.remove('hidden');
+            overlay.classList.remove('visible');
+            mainContent.classList.remove('panel-open');
+        }
+
+        // Event listeners
+        toggleBtn.addEventListener('click', openPanel);
+        closeBtn.addEventListener('click', closePanel);
+        overlay.addEventListener('click', closePanel);
+
+        // Close on ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isPanelOpen) {
+                closePanel();
+            }
+        });
+
+        // Initialize ChatKit (if available)
+        window.addEventListener('DOMContentLoaded', () => {
+            // Check if ChatKit is available
+            if (typeof window.ChatKit !== 'undefined' || customElements.get('openai-chatkit')) {
+                initializeChatKit();
+            } else {
+                console.log('ChatKit library not loaded. This is a UI demo.');
+            }
+        });
+
+        function initializeChatKit() {
+            const container = document.getElementById('chatkit-container');
+
+            // Clear loading message
+            container.innerHTML = '';
+
+            // Create ChatKit element
+            const chatkit = document.createElement('openai-chatkit');
+
+            // Configure ChatKit options
+            const options = {
+                api: {
+                    // Add your API configuration here
+                    // hosted: { publicToken: 'your-token' }
+                    // or custom: { fetch: customFetchFunction }
+                },
+                theme: {
+                    colorScheme: 'light',
+                    color: {
+                        accent: '#667eea'
+                    },
+                    radius: 'round',
+                    density: 'normal'
+                },
+                header: {
+                    title: 'Chat Assistant',
+                    subtitle: 'How can I help you today?'
+                },
+                startScreen: {
+                    title: 'Welcome!',
+                    subtitle: 'Ask me anything',
+                    prompts: [
+                        { text: 'What can you help me with?' },
+                        { text: 'Tell me a joke' },
+                        { text: 'Explain quantum computing' }
+                    ]
+                },
+                composer: {
+                    placeholder: 'Type your message...',
+                    submitOnEnter: true
+                }
+            };
+
+            // Set options
+            chatkit.setOptions(options);
+
+            // Append to container
+            container.appendChild(chatkit);
+
+            // Add event listeners
+            chatkit.addEventListener('error', (e) => {
+                console.error('ChatKit error:', e.detail);
+            });
+
+            chatkit.addEventListener('responsestart', () => {
+                console.log('Response started');
+            });
+
+            chatkit.addEventListener('responseend', () => {
+                console.log('Response ended');
+            });
+        }
+    </script>
+</body>
+</html>
